@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruta PHP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: clear, confident, a bit of transit-map energy
+   IDEA a metro map: each module is a station on three lines (básico, web, objetos y datos)
+   PICTURE the full route drawn large, stations filling with your progress, amber "estás aquí"
+   COLOUR white ground, ink, line colours blue #0a5cff red #e6261f green #00a05a, amber accent #ffb400
+   TYPE Figtree 800 for titles and station names, Figtree text, JetBrains Mono for code
+   LAYOUT title strip, map band full width, then the station's work area; phone: vertical line */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121418,#e9ebf0);--soft:light-dark(#5b6270,#9aa2b1);--line:light-dark(#e3e6ec,#262b35);--panel:light-dark(#f4f6f9,#161a22);--code:light-dark(#0f1420,#0a0d13);--codeink:#e6e9f0;--azul:#0a5cff;--roja:#e6261f;--verde:#00a05a;--ambar:#ffb400;--ok:light-dark(#00804a,#3ccf8e);--ko:light-dark(#c4161c,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px);text-wrap:balance}
+h3{font-size:21px}
+p{margin:.5em 0}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;background:var(--panel);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end;border-bottom:1px solid var(--line)}
+.top p{color:var(--soft);max-width:60ch;margin:.6em 0 0}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--soft);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.chip.listo i{background:var(--ok)}.chip.carga i{background:var(--ambar)}.chip.error i{background:var(--ko)}
+.mapa{background:var(--panel);border-bottom:1px solid var(--line);padding-block:18px 10px}
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:Figtree,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:5px}
+.est{cursor:pointer}
+.est:focus{outline:none}
+.est:focus-visible .halo{stroke:var(--ambar);stroke-width:3}
+.leyenda{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:6px}
+.leyenda span::before{content:"";display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:8px;vertical-align:middle;background:var(--c)}
+@media (prefers-reduced-motion:no-preference){.aqui{animation:lat 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lat{50%{transform:scale(1.18);opacity:.55}}}
+.cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
+.num{width:64px;height:64px;border-radius:50%;border:7px solid var(--c);display:grid;place-items:center;font-weight:800;font-size:24px}
+.cab .meta{color:var(--soft);font-size:15px;margin-top:6px}
+.cab .nav{display:flex;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.btn:hover{border-color:var(--soft)}
+.btn.pri{background:var(--c,var(--azul));border-color:transparent;color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:26px 0 22px;overflow-x:auto}
+.tabs button{border:0;background:none;color:var(--soft);padding:12px 16px;font-weight:600;border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap;min-height:48px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--c)}
+.tabs small{font-weight:400;margin-left:6px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.sec{padding:22px 0;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0;padding-top:0}
+.sec .txt{max-width:70ch}
+.cod{background:var(--code);color:var(--codeink);border-radius:12px;margin-top:12px;overflow:hidden}
+.cod pre{padding:14px 16px;font:14px/1.6 "JetBrains Mono",monospace}
+.cod .bar{display:flex;gap:6px;justify-content:flex-end;padding:6px 8px;border-top:1px solid #ffffff14}
+.cod .bar button,.mini{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #ffffff2a;background:transparent;color:#e6e9f0;font-size:14px}
+.cod .bar button:hover{background:#ffffff14}
+.trampas{background:color-mix(in srgb,var(--ambar) 16%,var(--bg));border-radius:14px;padding:18px 22px}
+.trampas ul{margin:8px 0 0;padding-left:20px}
+.trampas li{margin:6px 0}
+.ed{width:100%;min-height:260px;resize:vertical;background:var(--code);color:var(--codeink);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:15px/1.6 "JetBrains Mono",monospace;tab-size:4;white-space:pre;overflow:auto}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.salida{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:48px}
+.salida:empty::before{content:"Aquí aparecerá la salida.";color:var(--soft);font-family:Figtree,sans-serif}
+.lbl{font-size:14px;color:var(--soft);margin:14px 0 6px;font-weight:600}
+.pregunta{border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.pregunta .cod{margin:10px 0}
+.ops{display:grid;gap:8px;margin-top:10px}
+.ops button{text-align:left;min-height:46px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:14px;white-space:pre-wrap}
+.ops button.si{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.ops button.no{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 10%,var(--bg))}
+.why{margin-top:10px;font-size:15px}
+.retos{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.retos button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;white-space:nowrap}
+.retos button[aria-pressed=true]{border-color:var(--c)}
+.retos button.hecho{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.retos button.hecho::before{content:"✓ ";color:var(--ok)}
+.reto{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+.reto .izq{position:sticky;top:12px}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--panel);border:1px solid var(--line);margin:8px 6px 0 0;white-space:nowrap}
+.tag.nuevo{background:var(--ambar);border-color:var(--ambar);color:#111}
+.pista{background:var(--panel);border-left:4px solid var(--ambar);padding:10px 14px;border-radius:0 10px 10px 0;margin-top:12px}
+.tests{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.tests li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 8px;font-size:14px}
+.tests .ic{font-weight:800;font-size:18px;line-height:1.2}
+.tests .ok .ic{color:var(--ok)}.tests .ko .ic{color:var(--ko)}
+.tests code{background:none;padding:0}
+.tests .det{grid-column:2;color:var(--soft);font-family:"JetBrains Mono",monospace;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aviso{padding:12px 14px;border-radius:10px;margin-top:12px;font-weight:600}
+.aviso.ok{background:color-mix(in srgb,var(--ok) 15%,var(--bg))}
+.aviso.ko{background:color-mix(in srgb,var(--ko) 12%,var(--bg))}
+.proy{border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.proy.nota{border:0;background:var(--panel)}
+.pasos{list-style:none;padding:0;margin:12px 0}
+.pasos label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.pasos input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--c)}
+details{border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+summary{padding:12px 14px;cursor:pointer;font-weight:600;font-family:"JetBrains Mono",monospace;font-size:14px;min-height:44px}
+details .cod{margin:0;border-radius:0}
+.plan{background:var(--panel);border-top:1px solid var(--line)}
+.semanas{display:grid;gap:0;margin-top:20px}
+.sem{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:14px 0;border-top:1px solid var(--line)}
+.sem h3{font-size:24px}
+.sem h3 small{display:block;font-size:14px;color:var(--soft);font-weight:400;letter-spacing:0;margin-top:4px}
+.fila{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 56px;gap:14px;align-items:center;padding:4px 0}
+.fila a{color:var(--ink);font-weight:600;text-decoration:none;display:flex;align-items:center;gap:8px}
+.fila a::before{content:"";width:14px;height:14px;border-radius:50%;border:4px solid var(--c);flex:none}
+.fila a:hover{text-decoration:underline}
+.barra{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--c)}
+.fila span{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px;white-space:nowrap}
+.como{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px}
+.como b{display:block;font-size:17px}
+.como p{color:var(--soft);font-size:15px;margin-top:4px}
+footer{color:var(--soft);font-size:14px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.ver{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
+.ver button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--soft);font-size:14px}
+.ver button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.out [hidden]{display:none!important}
+.out iframe{display:block;width:100%;height:360px;border:1px solid var(--line);border-radius:12px;background:#fff;resize:vertical}
+.exbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
+.exbar .retos{flex:1;margin:0;padding:0}
+#crono{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2ch}
+#crono.poco{color:var(--ko)}
+.retos button.tocado{border-style:dashed}
+.duraciones{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.nota{font-size:clamp(72px,11vw,110px);font-weight:800;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.nota small{font-size:.35em;color:var(--soft);font-weight:600;letter-spacing:0}
+.hist{width:100%;max-width:560px;border-collapse:collapse;margin-top:10px}
+.hist td,.hist th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.hist td:last-child,.hist th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.resreto{border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.resreto .pts{float:right;font-weight:800;font-size:22px;white-space:nowrap}
+@media(max-width:900px){.dos,.reto{grid-template-columns:minmax(0,1fr)}.reto .izq{position:static}.como{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.cab{grid-template-columns:auto minmax(0,1fr)}.cab .nav{grid-column:1/-1}.num{width:52px;height:52px;font-size:20px;border-width:6px}.sem{grid-template-columns:minmax(0,1fr);gap:6px}.fila{grid-template-columns:minmax(0,1fr) 70px 48px}.como{grid-template-columns:minmax(0,1fr)}.stat b{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>Ruta PHP</h1>
+    <p>Tu plan de DWES en once estaciones: teoría basada en tu guía, test rápidos, retos que se corrigen con PHP 8.4 real dentro del navegador y proyectos para tu Docker LAMP.</p>
+  </div>
+  <div>
+    <div class="stats" id="stats"></div>
+    <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><a class="btn pri" href="#examen">Simulacro de examen</a><span class="chip" id="motor"><i></i><span>PHP 8.4 se carga al primer uso (13 MB)</span></span></div>
+  </div>
+</header>
+
+<section class="mapa band" aria-label="Mapa de la ruta">
+  <div class="wrap">
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Mapa de módulos"></svg></div>
+    <div class="leyenda">
+      <span style="--c:var(--azul)">Línea azul: fundamentos del lenguaje</span>
+      <span style="--c:var(--roja)">Línea roja: la web y su estado</span>
+      <span style="--c:var(--verde)">Línea verde: objetos y datos</span>
+      <span style="--c:#a86e00">Línea ámbar: prueba práctica</span>
+    </div>
+  </div>
+</section>
+
+<main class="band"><div class="wrap" id="mod"></div></main>
+
+<section class="plan band" id="plan">
+  <div class="wrap">
+    <h2>Calendario de 8 semanas</h2>
+    <p style="color:var(--soft);max-width:70ch">Las horas salen de la programación de tu guía (Bloque I, unidades UD02 a UD09). Las barras se llenan con los tests acertados y los retos superados.</p>
+    <div class="semanas" id="semanas"></div>
+    <div class="como">
+      <div><b>Lee la teoría</b><p>Prueba cada ejemplo en el laboratorio y cámbialo hasta entenderlo.</p></div>
+      <div><b>Haz el test</b><p>Predice la salida antes de responder. Si fallas, ejecuta el código.</p></div>
+      <div><b>Resuelve los retos</b><p>Comprobar ejecuta tus funciones con varios casos. Pide la pista antes que la solución.</p></div>
+      <div><b>Monta el proyecto</b><p>Lleva la lógica de los retos a páginas reales en tu Docker LAMP.</p></div>
+    </div>
+    <footer style="margin-top:30px">El progreso y tu código se guardan solo en este navegador. Motor: php-wasm (PHP 8.4) ejecutándose en tu equipo; nada se envía a ningún servidor.</footer>
+  </div>
+</section>
+
+<script src="curso.js"></script>
+<script src="curso2.js"></script>
+<script src="curso3.js"></script>
+<script src="curso4.js"></script>
+<script src="motor.js"></script>
+<script>
+{
+const M = CURSO.modulos;
+const COL = { azul: 'var(--azul)', roja: 'var(--roja)', verde: 'var(--verde)', ambar: '#a86e00' };
+const KEY = 'rutaphp:v1';
+let S = { quiz: {}, retos: {}, code: {}, pasos: {}, tab: {}, reto: {}, mod: 'm1', intentos: {}, examen: null, historial: [], vista: 'mod' };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (s, el = document) => el.querySelector(s);
+const idx = id => M.findIndex(m => m.id === id);
+
+function progreso(m) {
+  const total = m.retos.length + m.quiz.length;
+  let hecho = m.retos.filter(r => S.retos[r.id]).length;
+  hecho += m.quiz.filter((q, i) => S.quiz[m.id + ':' + i] === q.a).length;
+  return { total, hecho, p: total ? hecho / total : 0 };
+}
+
+/* ── Cabecera ── */
+function pintarStats() {
+  const retos = M.flatMap(m => m.retos), quiz = M.flatMap(m => m.quiz.map((q, i) => [m.id + ':' + i, q.a]));
+  const r = retos.filter(x => S.retos[x.id]).length, q = quiz.filter(([k, a]) => S.quiz[k] === a).length;
+  const mods = M.filter(m => progreso(m).p === 1).length;
+  $('#stats').innerHTML = `<div class="stat"><b>${r}<small style="font-size:18px;color:var(--soft)">/${retos.length}</small></b><span>retos superados</span></div>
+    <div class="stat"><b>${q}<small style="font-size:18px;color:var(--soft)">/${quiz.length}</small></b><span>preguntas acertadas</span></div>
+    <div class="stat"><b>${mods}<small style="font-size:18px;color:var(--soft)">/${M.length}</small></b><span>estaciones completas</span></div>`;
+}
+
+Motor.escuchar(s => {
+  const el = $('#motor'), t = el.querySelector('span');
+  el.className = 'chip ' + ({ listo: 'listo', descarga: 'carga', arranque: 'carga', error: 'error' }[s.fase] || '');
+  if (s.fase === 'descarga') t.textContent = `Cargando PHP 8.4: ${(s.got / 1048576).toFixed(1)} de ${(s.total / 1048576).toFixed(1)} MB`;
+  else if (s.fase === 'arranque') t.textContent = 'Arrancando PHP 8.4…';
+  else if (s.fase === 'listo') t.textContent = 'PHP 8.4 listo';
+  else if (s.fase === 'error') t.textContent = 'No se pudo cargar PHP: ' + s.msg;
+  else t.textContent = 'PHP 8.4 se carga al primer uso (13 MB)';
+});
+
+/* ── Mapa ── */
+const svg = $('#svg'), fig = $('#fig');
+function dibujar() {
+  const W = fig.clientWidth;
+  const vertical = W < 760;
+  const n = M.length;
+  let pts;
+  if (vertical) {
+    const H = 64 * n + 30; fig.style.height = H + 'px';
+    pts = M.map((m, i) => ({ x: m.linea === 'roja' ? 74 : 34, y: 30 + i * 64 }));
+  } else {
+    const H = 300; fig.style.height = H + 'px';
+    const mx = 50, paso = (W - 2 * mx) / (n - 1);
+    pts = M.map((m, i) => ({ x: mx + i * paso, y: m.linea === 'roja' ? 196 : 118 }));
+  }
+  let s = '';
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i], b = pts[i + 1], c = COL[M[i + 1].linea === M[i].linea ? M[i].linea : M[i + 1].linea];
+    s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`;
+  }
+  M.forEach((m, i) => {
+    const { x, y } = pts[i], c = COL[m.linea], pr = progreso(m), sel = S.mod === m.id && S.vista !== 'examen';
+    const R = 20, circ = 2 * Math.PI * R;
+    s += `<g class="est" data-id="${m.id}" tabindex="0" role="link" aria-label="Módulo ${i + 1}: ${esc(m.corto)}, ${pr.hecho} de ${pr.total}">`;
+    if (sel) s += `<circle class="aqui" cx="${x}" cy="${y}" r="27" fill="none" stroke="var(--ambar)" stroke-width="5"/>`;
+    s += `<circle class="halo" cx="${x}" cy="${y}" r="${R}" fill="none" stroke="var(--line)" stroke-width="3"/>`;
+    if (pr.p > 0) s += `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="${circ * pr.p} ${circ}" transform="rotate(-90 ${x} ${y})"/>`;
+    s += `<circle cx="${x}" cy="${y}" r="13" fill="${pr.p === 1 ? c : 'var(--bg)'}" stroke="${c}" stroke-width="5"/>`;
+    s += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${pr.p === 1 ? '#fff' : 'var(--ink)'}" stroke-width="0">${i + 1}</text>`;
+    if (vertical) {
+      s += `<text x="${(m.linea === 'roja' ? 74 : 34) + 34}" y="${y + 5}" font-size="16" font-weight="800" fill="var(--ink)">${esc(m.corto)}</text>`;
+      s += `<text x="${W - 4}" y="${y + 5}" text-anchor="end" font-size="14" fill="var(--soft)">${pr.hecho}/${pr.total}</text>`;
+    } else {
+      const arriba = m.linea !== 'roja', ty = arriba ? y - 40 : y + 52;
+      s += `<text x="${x}" y="${ty}" text-anchor="middle" font-size="${W < 1000 ? 13 : 15}" font-weight="800" fill="var(--ink)">${esc(m.corto)}</text>`;
+      s += `<text x="${x}" y="${ty + (arriba ? -18 : 19)}" text-anchor="middle" font-size="13" fill="var(--soft)">${pr.hecho}/${pr.total}</text>`;
+    }
+    s += '</g>';
+  });
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(() => dibujar()); ro.observe(fig);
+svg.addEventListener('click', e => { const g = e.target.closest('.est'); if (g) ir(g.dataset.id, true); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('.est'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ir(g.dataset.id, true); } });
+
+/* ── Editor ── */
+function editor(id, code, filas = 14) {
+  return `<textarea class="ed" id="${id}" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${filas}" aria-label="Editor de código PHP">${esc(code)}</textarea>`;
+}
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('ed')) return;
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    const a = t.selectionStart, b = t.selectionEnd;
+    t.setRangeText('    ', a, b, 'end');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    const b = t.closest('[data-ctx]')?.querySelector('[data-acc=comprobar],[data-acc=lab]');
+    b && b.click();
+  }
+});
+
+const caja = id => `<div class="out" id="${id}"><div class="ver" role="group" aria-label="Cómo ver la salida"><button data-v="txt" aria-pressed="true">Texto</button><button data-v="html" aria-pressed="false">Vista</button></div><div class="salida"></div><iframe sandbox="" title="Vista del HTML generado" hidden></iframe></div>`;
+function modoSalida(box, vista) {
+  box.querySelector('.salida').hidden = vista;
+  box.querySelector('iframe').hidden = !vista;
+  box.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === 'html') === vista)));
+}
+function pintarSalida(id, txt, vista) {
+  const box = document.getElementById(id); if (!box) return;
+  box.querySelector('.salida').textContent = txt;
+  box.querySelector('iframe').srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}</style>' + txt;
+  if (vista === undefined) vista = /<(table|div|ul|ol|p|h[1-6]|span|img|form|br|b|strong|li|tr|td|style)\b/i.test(txt);
+  modoSalida(box, vista);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) modoSalida(b.closest('.out'), b.dataset.v === 'html'); });
+const bloque = (code, extra = '') => `<div class="cod"><pre>${esc(code)}</pre><div class="bar">${extra}<button data-acc="copiar">Copiar</button></div></div>`;
+
+/* ── Módulo ── */
+function ir(id, scroll) {
+  if (id === 'examen') {
+    S.vista = 'examen'; guardar();
+    if (location.hash !== '#examen') history.replaceState(null, '', '#examen');
+    pintarExamen(); dibujar();
+    if (scroll) $('#mod').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  clearInterval(reloj);
+  S.vista = 'mod';
+  if (idx(id) < 0) id = 'm1';
+  S.mod = id; guardar();
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  pintarModulo(); dibujar();
+  if (scroll) $('#mod').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function pintarModulo() {
+  const i = idx(S.mod), m = M[i], c = COL[m.linea];
+  const tab = S.tab[m.id] || 'teoria';
+  const el = $('#mod');
+  el.style.setProperty('--c', c);
+  const pr = progreso(m);
+  el.innerHTML = `
+    <div class="cab">
+      <div class="num" aria-hidden="true">${i + 1}</div>
+      <div><h2>${esc(m.t)}</h2>
+        <div class="meta">Semana ${m.semana}, ${m.horas} h, ${m.ud}, guía ${m.guia}. ${pr.hecho} de ${pr.total} completado.</div></div>
+      <div class="nav"><button class="btn" data-ir="${i > 0 ? M[i - 1].id : ''}" ${i ? '' : 'disabled'}>Anterior</button><button class="btn pri" data-ir="${i < M.length - 1 ? M[i + 1].id : ''}" ${i < M.length - 1 ? '' : 'disabled'}>Siguiente estación</button></div>
+    </div>
+    <p style="max-width:70ch;margin-top:14px">${m.meta}</p>
+    <div class="tabs" role="tablist">
+      ${[['teoria', 'Teoría', ''], ['test', 'Test', m.quiz.filter((q, k) => S.quiz[m.id + ':' + k] === q.a).length + '/' + m.quiz.length],
+         ['retos', 'Retos', m.retos.filter(r => S.retos[r.id]).length + '/' + m.retos.length], ['proyectos', 'Proyectos', m.proyectos.filter(p => !p.nota).length || '']]
+        .filter(t => t[0] !== 'proyectos' || m.proyectos.length)
+        .map(t => `<button role="tab" data-tab="${t[0]}" aria-selected="${tab === t[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}
+    </div>
+    <div id="panel"></div>`;
+  ({ teoria, test, retos, proyectos })[tab](m, $('#panel'));
+}
+
+function teoria(m, el) {
+  el.innerHTML = m.teoria.map((t, k) => `<div class="sec"><div class="txt"><h3>${t.h}</h3><p>${t.p}</p></div>
+      ${t.code ? bloque(t.code, t.code.startsWith('<?php') && !t.noProbar ? `<button data-acc="probar" data-k="${k}">Probar en el laboratorio</button>` : '') : ''}</div>`).join('') +
+    `<div class="sec dos">
+      <div class="trampas"><h3>Errores típicos</h3><ul>${m.trampas.map(t => `<li>${t}</li>`).join('')}</ul></div>
+      <div data-ctx="lab" id="lab"><h3>Laboratorio</h3><p style="color:var(--soft);font-size:15px">Escribe o pega cualquier código PHP y ejecútalo (Ctrl + Enter).</p>
+        ${editor('labEd', S.code['lab:' + m.id] ?? (m.teoria.find(t => t.code && t.code.startsWith('<?php') && !t.noProbar)?.code || '<?php\n'), 12)}
+        <div class="acciones"><button class="btn pri" data-acc="lab">Ejecutar</button></div>
+        <div class="lbl">Salida</div>${caja('labOut')}</div>
+    </div>`;
+  el.oninput = e => { if (e.target.id === 'labEd') { S.code['lab:' + m.id] = e.target.value; guardar(); } };
+  el.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.acc === 'probar') { const ed = $('#labEd'); ed.value = m.teoria[+b.dataset.k].code; S.code['lab:' + m.id] = ed.value; guardar(); $('#lab').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('[data-acc=lab]').click(), 300); }
+    if (b.dataset.acc === 'lab') {
+      pintarSalida('labOut', 'Ejecutando…', false); b.disabled = true;
+      const r = await Motor.ejecutar($('#labEd').value);
+      pintarSalida('labOut', Motor.limpiar(r.out).trim() || '(sin salida)'); b.disabled = false;
+    }
+  };
+}
+
+function test(m, el) {
+  el.innerHTML = m.quiz.map((q, k) => {
+    const elegida = S.quiz[m.id + ':' + k];
+    return `<div class="pregunta"><h3 style="font-size:18px">${k + 1}. ${q.q}</h3>
+      ${q.code ? bloque(q.code, '<button data-acc="ejq" data-k="' + k + '">Ejecutar</button>') + `<div class="salida" id="q${k}" hidden></div>` : ''}
+      <div class="ops">${q.o.map((o, j) => `<button data-k="${k}" data-j="${j}" class="${elegida === undefined ? '' : j === q.a ? 'si' : j === elegida ? 'no' : ''}">${esc(o)}</button>`).join('')}</div>
+      ${elegida !== undefined ? `<div class="why"><b>${elegida === q.a ? 'Correcto.' : 'No es esa.'}</b> ${q.why}</div>` : ''}</div>`;
+  }).join('') + `<button class="btn" data-acc="reset">Repetir el test</button>`;
+  el.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.j !== undefined) { S.quiz[m.id + ':' + b.dataset.k] = +b.dataset.j; guardar(); pintarModulo(); pintarStats(); dibujar(); pintarPlan(); }
+    if (b.dataset.acc === 'reset') { m.quiz.forEach((q, k) => delete S.quiz[m.id + ':' + k]); guardar(); pintarModulo(); pintarStats(); dibujar(); pintarPlan(); }
+    if (b.dataset.acc === 'ejq') { const out = $('#q' + b.dataset.k); out.hidden = false; out.textContent = 'Ejecutando…'; const r = await Motor.ejecutar(m.quiz[+b.dataset.k].code); out.textContent = Motor.limpiar(r.out).trim() || '(sin salida)'; }
+  };
+}
+
+function listaTests(r) {
+  const items = r.tests ? r.tests.map(t => ({ t: t.c, code: 1 })) : r.checks.map(k => ({ t: k.msg }));
+  return items.map(t => `<li><span class="ic" aria-hidden="true">·</span><span>${t.code ? '<code>' + esc(t.t) + '</code>' : esc(t.t)}</span></li>`).join('');
+}
+function marcarTests(ul, r, res) {
+  const lis = [...ul.children];
+  res.res.forEach((x, k) => {
+    const li = lis[k]; if (!li) return;
+    li.className = x.ok ? 'ok' : 'ko';
+    li.querySelector('.ic').textContent = x.ok ? '✓' : '✗';
+    li.querySelector('.det')?.remove();
+    if (!x.ok && res.tipo === 'php') {
+      const d = document.createElement('div'); d.className = 'det';
+      d.textContent = x.noEjecutado ? 'No llegó a ejecutarse (un error anterior detuvo el programa).' : `Esperado: ${r.tests[k].e}\nObtenido: ${x.got || '(nada)'}`;
+      li.appendChild(d);
+    }
+  });
+}
+function salidaDe(res) {
+  if (res.tipo === 'html') return res.salida.trim() || '(sin salida)';
+  return (res.previo || '') + (res.fatal ? (res.previo ? '\n' : '') + res.fatal : '') || '(tu código no imprime nada por sí solo; los casos de prueba llaman a tus funciones)';
+}
+const etiquetaModo = r => r.modo === 'patron' ? '<span class="tag">Se corrige revisando el código</span>' : r.modo === 'html' ? '<span class="tag">Se corrige mirando el HTML que generas</span>' : '';
+
+function retos(m, el) {
+  Motor.cargar().catch(() => {});
+  const r = m.retos.find(x => x.id === S.reto[m.id]) || m.retos.find(x => !S.retos[x.id]) || m.retos[0];
+  const patron = r.modo === 'patron';
+  const solLibre = () => S.retos[r.id] || (S.intentos[r.id] || 0) >= 2;
+  el.innerHTML = `<div class="retos" role="toolbar">${m.retos.map((x, k) => `<button data-r="${x.id}" aria-pressed="${x.id === r.id}" class="${S.retos[x.id] ? 'hecho' : ''}">${k + 1}. ${esc(x.t)}</button>`).join('')}</div>
+    <div class="reto" data-ctx="reto">
+      <div class="izq">
+        <h3>${esc(r.t)}</h3>
+        <span class="tag">Nivel ${r.dif} de 3</span>${r.nuevo ? '<span class="tag nuevo">Nuevo</span>' : ''}${r.origen ? `<span class="tag">Basado en: ${esc(r.origen)}</span>` : ''}${etiquetaModo(r)}
+        <p style="margin-top:14px">${r.enun}</p>
+        <div id="pista"></div>
+        <div class="lbl">${r.tests ? 'Casos de prueba' : 'Comprobaciones'}</div>
+        <ul class="tests" id="tests">${listaTests(r)}</ul>
+      </div>
+      <div>
+        ${editor('retoEd', S.code[r.id] ?? r.starter, 16)}
+        <div class="acciones">
+          <button class="btn pri" data-acc="comprobar">Comprobar</button>
+          ${patron ? '' : `<button class="btn" data-acc="ejecutar">${r.modo === 'html' ? 'Ejecutar y ver' : 'Ejecutar solo mi código'}</button>`}
+          <button class="btn" data-acc="pista">Pista</button>
+          <button class="btn" data-acc="sol" ${solLibre() ? '' : 'disabled'}>${solLibre() ? 'Ver solución' : 'Solución tras 2 intentos'}</button>
+          <button class="btn" data-acc="restaurar">Restaurar</button>
+        </div>
+        <div id="veredicto"></div>
+        ${patron ? '' : '<div class="lbl">Salida de tu código</div>' + caja('out')}
+        <div id="sol"></div>
+      </div>
+    </div>`;
+  el.oninput = e => { if (e.target.id === 'retoEd') { S.code[r.id] = e.target.value; guardar(); } };
+  el.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.r) { S.reto[m.id] = b.dataset.r; guardar(); retos(m, el); return; }
+    const acc = b.dataset.acc, code = $('#retoEd').value;
+    if (acc === 'pista') $('#pista').innerHTML = `<div class="pista">${r.pista}</div>`;
+    if (acc === 'restaurar') { $('#retoEd').value = r.starter; delete S.code[r.id]; guardar(); }
+    if (acc === 'sol' && solLibre()) $('#sol').innerHTML = `<div class="lbl">Solución propuesta</div>${bloque(r.sol, '<button data-acc="usar">Pasar al editor</button>')}`;
+    if (acc === 'usar') { $('#retoEd').value = r.sol; S.code[r.id] = r.sol; guardar(); }
+    if (acc === 'ejecutar') { pintarSalida('out', 'Ejecutando…', false); const x = await Motor.ejecutar(code); pintarSalida('out', Motor.limpiar(x.out).trim() || '(sin salida: tu código solo declara funciones; pulsa Comprobar)'); }
+    if (acc === 'comprobar') {
+      b.disabled = true; const v = $('#veredicto');
+      if (!patron) v.innerHTML = '<div class="aviso">Comprobando…</div>';
+      const res = await Motor.evaluar(r, code);
+      b.disabled = false;
+      marcarTests($('#tests'), r, res);
+      if (!patron) pintarSalida('out', salidaDe(res));
+      const n = res.res.filter(x => x.ok).length;
+      if (res.todo) {
+        S.retos[r.id] = true; guardar();
+        v.innerHTML = `<div class="aviso ok">Reto superado: ${n} de ${res.res.length}. ${m.retos.some(x => !S.retos[x.id]) ? 'Puedes pasar al siguiente.' : 'Has completado todos los retos de esta estación.'}</div>`;
+        pintarStats(); dibujar(); pintarPlan(); el.querySelector(`[data-r="${r.id}"]`).classList.add('hecho');
+      } else {
+        S.intentos[r.id] = (S.intentos[r.id] || 0) + 1; guardar();
+        v.innerHTML = `<div class="aviso ko">${n} de ${res.res.length} correctos. Revisa los que están en rojo.</div>`;
+      }
+      if (solLibre()) { const sb = el.querySelector('[data-acc=sol]'); sb.disabled = false; sb.textContent = 'Ver solución'; }
+    }
+  };
+}
+
+/* ── Simulacro de examen ── */
+const GRUPOS = [['Sintaxis y arrays', ['m1', 'm2', 'm3']], ['Cadenas', ['m4']], ['Funciones', ['m5']], ['Formularios, sesiones y ficheros', ['m6', 'm7', 'm8']], ['POO', ['m9']]];
+const todosRetos = () => M.flatMap(m => m.retos.map(r => ({ r, m })));
+const retoPorId = id => todosRetos().find(x => x.r.id === id);
+let reloj = null, corrigiendo = false;
+
+const PRACTICA = [['Texto y ficheros', 2, 'texto'], ['Juego con estado', 3, 'juego'], ['Dibujo validado', 2.5, 'dibujo'], ['Juego con estado', 2.5, 'juego']];
+function examenPractica(min) {
+  const m11 = M.find(m => m.id === 'm11').retos, ids = [];
+  for (const [, , g] of PRACTICA) {
+    const pool = m11.filter(r => r.grupo === g && !ids.includes(r.id));
+    const nuevos = pool.filter(r => !S.retos[r.id]);
+    const elegir = nuevos.length ? nuevos : pool;
+    ids.push(elegir[Math.floor(Math.random() * elegir.length)].id);
+  }
+  S.examen = { ids, min, inicio: Date.now(), code: {}, actual: 0, entregado: false, etiquetas: PRACTICA.map(p => p[0]), pesos: PRACTICA.map(p => p[1]), tipo: 'Prueba práctica' };
+  guardar();
+}
+function nuevoExamen(min) {
+  const ids = GRUPOS.map(([, mods]) => {
+    const pool = M.filter(m => mods.includes(m.id)).flatMap(m => m.retos).filter(r => r.modo !== 'patron' && !r.grupo);
+    const nuevos = pool.filter(r => !S.retos[r.id]);
+    const elegir = nuevos.length ? nuevos : pool;
+    return elegir[Math.floor(Math.random() * elegir.length)].id;
+  });
+  S.examen = { ids, min, inicio: Date.now(), code: {}, actual: 0, entregado: false, etiquetas: GRUPOS.map(g => g[0]), pesos: GRUPOS.map(() => 2), tipo: 'Por bloques' };
+  guardar();
+}
+
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const fmtNota = n => n.toFixed(1).replace('.', ',');
+
+async function entregar() {
+  const E = S.examen; if (!E || E.entregado || corrigiendo) return;
+  corrigiendo = true; clearInterval(reloj);
+  const w = $('#exwrap'); if (w) w.innerHTML = '<div class="aviso">Corrigiendo tu examen…</div>';
+  E.res = {};
+  let nota = 0;
+  const pesos = E.pesos || E.ids.map(() => 2);
+  for (const [k, id] of E.ids.entries()) {
+    const { r } = retoPorId(id);
+    const res = await Motor.evaluar(r, E.code[id] ?? r.starter);
+    const ok = res.res.filter(x => x.ok).length, total = res.res.length;
+    const puntos = Math.round(pesos[k] * ok / total * 100) / 100;
+    nota += puntos;
+    E.res[id] = { ok, total, puntos, det: res.res.map(x => ({ ok: x.ok, got: x.got || '' })), tipo: res.tipo };
+    if (res.todo) S.retos[id] = true;
+  }
+  E.nota = Math.round(nota * 10) / 10;
+  E.entregado = true; E.fin = Math.min(Date.now(), E.inicio + E.min * 60000);
+  S.historial.push({ fecha: Date.now(), min: E.min, nota: E.nota, usado: E.fin - E.inicio, tipo: E.tipo });
+  guardar(); corrigiendo = false;
+  pintarStats(); dibujar(); pintarPlan();
+  if (S.vista === 'examen') pintarExamen();
+}
+
+function pintarExamen() {
+  clearInterval(reloj);
+  const el = $('#mod'); el.style.setProperty('--c', 'var(--azul)');
+  const E = S.examen;
+  const hist = S.historial.length ? `<h3 style="margin-top:34px">Tus simulacros</h3><table class="hist"><thead><tr><th>Fecha</th><th>Tipo</th><th>Duración</th><th>Nota</th></tr></thead><tbody>${S.historial.slice().reverse().slice(0, 10).map(h => `<tr><td>${new Date(h.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${h.tipo || 'Por bloques'}</td><td>${Math.round(h.usado / 60000)} de ${h.min} min</td><td><b>${fmtNota(h.nota)}</b></td></tr>`).join('')}</tbody></table>` : '';
+
+  if (!E) {
+    el.innerHTML = `<div id="exwrap"><h2>Simulacros</h2>
+      <p style="max-width:70ch;margin-top:12px">Cinco retos al azar, uno de cada bloque: sintaxis y arrays, cadenas, funciones, formularios, sesiones y ficheros, y POO. Se eligen primero los que aún no has superado. Durante el examen no hay pistas, ni soluciones, ni casos de prueba visibles: solo puedes ejecutar tu código y ver lo que imprime, como en la prueba práctica. Cada reto vale 2 puntos, repartidos según los casos que pase. Cuando se acaba el tiempo, se entrega solo.</p>
+      <p style="max-width:70ch;color:var(--soft)">Consejo: si añades <code>echo</code> de prueba para ver tus funciones, que no provoquen errores, porque un error fatal también detiene la corrección.</p>
+      <div class="duraciones">${[30, 45, 60, 90].map(n => `<button class="btn ${n === 60 ? 'pri' : ''}" data-ex="${n}">${n} minutos</button>`).join('')}</div>
+      <h3 style="margin-top:30px">Prueba práctica</h3>
+      <p style="max-width:70ch;margin-top:8px">Cuatro ejercicios con el reparto de tus exámenes: texto y ficheros (2 puntos), juego con estado (3), dibujo validado (2,5) y otro juego (2,5), sacados de la estación 11.</p>
+      <div class="duraciones">${[90, 120].map(n => `<button class="btn ${n === 120 ? 'pri' : ''}" data-pp="${n}">${n} minutos</button>`).join('')}</div>
+      ${hist}</div>`;
+    $('#exwrap').onclick = e => { const b = e.target.closest('[data-ex],[data-pp]'); if (!b) return; if (b.dataset.pp) examenPractica(+b.dataset.pp); else nuevoExamen(+b.dataset.ex); pintarExamen(); };
+    return;
+  }
+
+  if (E.entregado) {
+    el.innerHTML = `<div id="exwrap"><h2>Resultado del simulacro</h2>
+      <div class="nota" style="margin-top:14px">${fmtNota(E.nota)}<small> / 10</small></div>
+      <p style="color:var(--soft)">Tiempo usado: ${mmss(E.fin - E.inicio)} de ${E.min}:00. ${E.nota >= 5 ? 'Aprobado.' : 'Suspenso: repasa los bloques con menos puntos.'}</p>
+      ${E.ids.map((id, k) => { const { r, m } = retoPorId(id); const x = E.res[id];
+        return `<div class="resreto"><span class="pts">${fmtNota(x.puntos)} / ${fmtNota((E.pesos || [])[k] ?? 2)}</span><span class="tag">${(E.etiquetas || GRUPOS.map(g => g[0]))[k]}</span><h3 style="margin-top:8px">${esc(r.t)}</h3>
+          <ul class="tests" style="margin-top:12px">${(r.tests ? r.tests.map(t => t.c) : r.checks.map(c => c.msg)).map((t, j) => `<li class="${x.det[j].ok ? 'ok' : 'ko'}"><span class="ic">${x.det[j].ok ? '✓' : '✗'}</span><span>${r.tests ? '<code>' + esc(t) + '</code>' : esc(t)}</span>${!x.det[j].ok && r.tests ? `<div class="det">${esc('Esperado: ' + r.tests[j].e + '\nObtenido: ' + (x.det[j].got || '(nada)'))}</div>` : ''}</li>`).join('')}</ul>
+          <details><summary>Tu código</summary>${bloque(E.code[id] ?? r.starter)}</details>
+          <details><summary>Solución propuesta</summary>${bloque(r.sol)}</details>
+          <p style="margin-top:12px"><a href="#${m.id}" data-practicar="${m.id}:${id}">Practicar este reto en su estación</a></p></div>`; }).join('')}
+      <div class="acciones" style="margin-top:22px"><button class="btn pri" data-acc="otro">Nuevo simulacro</button></div>
+      ${hist}</div>`;
+    $('#exwrap').onclick = e => {
+      const p = e.target.closest('[data-practicar]');
+      if (p) { const [mid, rid] = p.dataset.practicar.split(':'); S.reto[mid] = rid; S.tab[mid] = 'retos'; guardar(); }
+      const b = e.target.closest('button');
+      if (b && b.dataset.acc === 'otro') { S.examen = null; guardar(); pintarExamen(); }
+    };
+    return;
+  }
+
+  Motor.cargar().catch(() => {});
+  const fin = E.inicio + E.min * 60000;
+  if (Date.now() >= fin) { entregar(); return; }
+  const id = E.ids[E.actual], { r } = retoPorId(id);
+  el.innerHTML = `<div id="exwrap">
+    <div class="exbar"><b id="crono" aria-live="off">${mmss(fin - Date.now())}</b>
+      <div class="retos" role="toolbar">${E.ids.map((x, k) => `<button data-n="${k}" aria-pressed="${k === E.actual}" class="${E.code[x] !== undefined ? 'tocado' : ''}">${k + 1}. ${(E.etiquetas || GRUPOS.map(g => g[0]))[k]}</button>`).join('')}</div>
+      <button class="btn pri" data-acc="entregar">Entregar</button></div>
+    <div class="reto" data-ctx="examen">
+      <div class="izq"><span class="tag">Pregunta ${E.actual + 1} de ${E.ids.length}, ${fmtNota((E.pesos || [])[E.actual] ?? 2)} puntos</span>${etiquetaModo(r)}<h3 style="margin-top:10px">${esc(r.t)}</h3><p style="margin-top:12px">${r.enun}</p></div>
+      <div>${editor('exEd', E.code[id] ?? r.starter, 18)}
+        <div class="acciones"><button class="btn pri" data-acc="lab">Ejecutar</button>${E.actual < E.ids.length - 1 ? '<button class="btn" data-n="' + (E.actual + 1) + '">Siguiente pregunta</button>' : ''}</div>
+        <div class="lbl">Salida</div>${caja('exOut')}</div>
+    </div></div>`;
+  const w = $('#exwrap');
+  w.oninput = e => { if (e.target.id === 'exEd') { E.code[id] = e.target.value; guardar(); } };
+  let confirmar = false;
+  w.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.n !== undefined) { E.actual = +b.dataset.n; guardar(); pintarExamen(); window.scrollTo({ top: $('#mod').offsetTop - 10 }); return; }
+    if (b.dataset.acc === 'lab') { pintarSalida('exOut', 'Ejecutando…', false); b.disabled = true; const x = await Motor.ejecutar($('#exEd').value); pintarSalida('exOut', Motor.limpiar(x.out).trim() || '(sin salida: añade echo para probar tus funciones)'); b.disabled = false; }
+    if (b.dataset.acc === 'entregar') {
+      if (!confirmar) { confirmar = true; b.textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { confirmar = false; b.textContent = 'Entregar'; }, 4000); return; }
+      entregar();
+    }
+  };
+  const tick = () => {
+    const c = $('#crono'); if (!c) { clearInterval(reloj); return; }
+    const resta = fin - Date.now();
+    c.textContent = mmss(resta); c.classList.toggle('poco', resta < 5 * 60000);
+    if (resta <= 0) entregar();
+  };
+  reloj = setInterval(tick, 1000);
+}
+
+function proyectos(m, el) {
+  el.innerHTML = m.proyectos.map(p => p.nota ? `<div class="proy nota"><h3>${esc(p.t)}</h3><p>${p.enun}</p></div>` : `<div class="proy">
+      <h3>${esc(p.t)}</h3>${p.propuesto ? '<span class="tag nuevo">Propuesto: sin solución, hazlo tú</span>' : ''}<span class="tag">${esc(p.origen)}</span>
+      <p style="margin-top:12px">${p.enun}</p>
+      ${p.pasos.length ? `<ul class="pasos">${p.pasos.map((s, k) => `<li><label><input type="checkbox" data-p="${p.id}:${k}" ${S.pasos[p.id + ':' + k] ? 'checked' : ''}><span>${s}</span></label></li>`).join('')}</ul>` : ''}
+      ${(p.archivos || []).map(a => `<details><summary>${esc(a.n)}</summary>${bloque(a.code)}</details>`).join('')}
+    </div>`).join('');
+  el.onchange = e => { if (e.target.dataset.p) { S.pasos[e.target.dataset.p] = e.target.checked; guardar(); } };
+  el.onclick = null;
+}
+
+/* acciones comunes */
+$('#mod').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { S.tab[S.mod] = b.dataset.tab; guardar(); pintarModulo(); }
+  if (b.dataset.ir) ir(b.dataset.ir, true);
+  if (b.dataset.acc === 'copiar') {
+    const txt = b.closest('.cod').querySelector('pre').textContent;
+    try { await navigator.clipboard.writeText(txt); b.textContent = 'Copiado'; } catch (err) { b.textContent = 'Selecciona y copia'; }
+    setTimeout(() => b.textContent = 'Copiar', 1600);
+  }
+});
+
+/* ── Plan ── */
+function pintarPlan() {
+  const semanas = [...new Set(M.map(m => m.semana))];
+  $('#semanas').innerHTML = semanas.map(s => {
+    const ms = M.filter(m => m.semana === s), h = ms.reduce((a, m) => a + m.horas, 0);
+    return `<div class="sem"><h3>Semana ${s}<small>${h} horas</small></h3><div>${ms.map(m => { const p = progreso(m); return `<div class="fila" style="--c:${COL[m.linea]}"><a href="#${m.id}">${esc(m.t)}</a><div class="barra"><i style="width:${Math.round(p.p * 100)}%"></i></div><span>${m.horas} h</span></div>`; }).join('')}</div></div>`;
+  }).join('');
+}
+
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id === 'examen' ? S.vista !== 'examen' : idx(id) >= 0 && (id !== S.mod || S.vista === 'examen')) ir(id, true); });
+const inicial = location.hash.slice(1);
+pintarStats(); pintarPlan();
+ir(inicial === 'examen' ? 'examen' : idx(inicial) >= 0 ? inicial : S.mod, false);
+}
+</script>
+</body>
+</html>
