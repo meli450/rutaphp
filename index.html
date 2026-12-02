@@ -139,6 +139,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 #crono{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2ch}
 #crono.poco{color:var(--ko)}
 .retos button.tocado{border-style:dashed}
+.retos button.extra{border-style:dotted;color:var(--soft)}
+.retos button.extra[aria-pressed=true]{color:var(--ink)}
+.tag.prof{background:var(--azul);border-color:var(--azul);color:#fff}
+.retos .sep{flex:none;align-self:center;font-size:14px;color:var(--soft);padding:0 4px 0 10px}
 .duraciones{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
 .nota{font-size:clamp(72px,11vw,110px);font-weight:800;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .nota small{font-size:.35em;color:var(--soft);font-weight:600;letter-spacing:0}
@@ -155,7 +159,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <header class="band top">
   <div>
     <h1>Ruta PHP</h1>
-    <p>Tu plan de DWES en once estaciones: teoría basada en tu guía, test rápidos, retos que se corrigen con PHP 8.4 real dentro del navegador y proyectos para tu Docker LAMP.</p>
+    <p>Tu curso de DWES con el orden, los apuntes y los ejercicios de tu profesor: teoría, test, sus ejercicios corregidos con PHP 8.4 real dentro del navegador, extras para practicar más y proyectos para tu Docker LAMP.</p>
   </div>
   <div>
     <div class="stats" id="stats"></div>
@@ -167,9 +171,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <div class="wrap">
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Mapa de módulos"></svg></div>
     <div class="leyenda">
-      <span style="--c:var(--azul)">Línea azul: fundamentos del lenguaje</span>
-      <span style="--c:var(--roja)">Línea roja: la web y su estado</span>
-      <span style="--c:var(--verde)">Línea verde: objetos y datos</span>
+      <span style="--c:var(--azul)">Línea azul: el lenguaje</span>
+      <span style="--c:var(--roja)">Línea roja: formularios, sesiones y ficheros</span>
+      <span style="--c:var(--verde)">Línea verde: funciones, objetos y datos</span>
       <span style="--c:#a86e00">Línea ámbar: prueba práctica</span>
     </div>
   </div>
@@ -180,7 +184,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <section class="plan band" id="plan">
   <div class="wrap">
     <h2>Calendario de 8 semanas</h2>
-    <p style="color:var(--soft);max-width:70ch">Las horas salen de la programación de tu guía (Bloque I, unidades UD02 a UD09). Las barras se llenan con los tests acertados y los retos superados.</p>
+    <p style="color:var(--soft);max-width:70ch">Las unidades y las horas son las de la programación de tu profesor (Bloque I, UD01 a UD08, y el comienzo del Bloque II). Las barras se llenan con los tests acertados y los retos superados.</p>
     <div class="semanas" id="semanas"></div>
     <div class="como">
       <div><b>Lee la teoría</b><p>Prueba cada ejemplo en el laboratorio y cámbialo hasta entenderlo.</p></div>
@@ -196,6 +200,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="curso2.js"></script>
 <script src="curso3.js"></script>
 <script src="curso4.js"></script>
+<script src="profesor.js"></script>
+<script src="profesor2.js"></script>
+<script src="ruta.js"></script>
 <script src="motor.js"></script>
 <script>
 {
@@ -327,7 +334,7 @@ function ir(id, scroll) {
   }
   clearInterval(reloj);
   S.vista = 'mod';
-  if (idx(id) < 0) id = 'm1';
+  if (idx(id) < 0) id = M[0].id;
   S.mod = id; guardar();
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   pintarModulo(); dibujar();
@@ -351,7 +358,7 @@ function pintarModulo() {
     <div class="tabs" role="tablist">
       ${[['teoria', 'Teoría', ''], ['test', 'Test', m.quiz.filter((q, k) => S.quiz[m.id + ':' + k] === q.a).length + '/' + m.quiz.length],
          ['retos', 'Retos', m.retos.filter(r => S.retos[r.id]).length + '/' + m.retos.length], ['proyectos', 'Proyectos', m.proyectos.filter(p => !p.nota).length || '']]
-        .filter(t => t[0] !== 'proyectos' || m.proyectos.length)
+        .filter(t => (t[0] !== 'proyectos' || m.proyectos.length) && (t[0] !== 'retos' || m.retos.length))
         .map(t => `<button role="tab" data-tab="${t[0]}" aria-selected="${tab === t[0]}">${t[1]}<small>${t[2]}</small></button>`).join('')}
     </div>
     <div id="panel"></div>`;
@@ -396,9 +403,15 @@ function test(m, el) {
   };
 }
 
+function itemsDe(r) {
+  let items;
+  if (r.tests) items = r.tests.map(t => ({ t: t.c, code: 1 }));
+  else if (r.escenarios) items = r.escenarios.flatMap(e => e.checks.map(k => ({ t: e.nombre + ': ' + k.msg })));
+  else items = r.checks.map(k => ({ t: k.msg }));
+  return items.concat((r.requerido || []).map(k => ({ t: k.msg })), (r.prohibido || []).map(k => ({ t: k.msg })));
+}
 function listaTests(r) {
-  const items = r.tests ? r.tests.map(t => ({ t: t.c, code: 1 })) : r.checks.map(k => ({ t: k.msg }));
-  return items.map(t => `<li><span class="ic" aria-hidden="true">·</span><span>${t.code ? '<code>' + esc(t.t) + '</code>' : esc(t.t)}</span></li>`).join('');
+  return itemsDe(r).map(t => `<li><span class="ic" aria-hidden="true">·</span><span>${t.code ? '<code>' + esc(t.t) + '</code>' : esc(t.t)}</span></li>`).join('');
 }
 function marcarTests(ul, r, res) {
   const lis = [...ul.children];
@@ -407,7 +420,7 @@ function marcarTests(ul, r, res) {
     li.className = x.ok ? 'ok' : 'ko';
     li.querySelector('.ic').textContent = x.ok ? '✓' : '✗';
     li.querySelector('.det')?.remove();
-    if (!x.ok && res.tipo === 'php') {
+    if (!x.ok && res.tipo === 'php' && k < r.tests.length) {
       const d = document.createElement('div'); d.className = 'det';
       d.textContent = x.noEjecutado ? 'No llegó a ejecutarse (un error anterior detuvo el programa).' : `Esperado: ${r.tests[k].e}\nObtenido: ${x.got || '(nada)'}`;
       li.appendChild(d);
@@ -425,11 +438,12 @@ function retos(m, el) {
   const r = m.retos.find(x => x.id === S.reto[m.id]) || m.retos.find(x => !S.retos[x.id]) || m.retos[0];
   const patron = r.modo === 'patron';
   const solLibre = () => S.retos[r.id] || (S.intentos[r.id] || 0) >= 2;
-  el.innerHTML = `<div class="retos" role="toolbar">${m.retos.map((x, k) => `<button data-r="${x.id}" aria-pressed="${x.id === r.id}" class="${S.retos[x.id] ? 'hecho' : ''}">${k + 1}. ${esc(x.t)}</button>`).join('')}</div>
+  const primerExtra = m.retos.findIndex(x => x.extra);
+  el.innerHTML = `<div class="retos" role="toolbar">${m.retos.map((x, k) => (k === primerExtra ? '<span class="sep">Extra</span>' : '') + `<button data-r="${x.id}" aria-pressed="${x.id === r.id}" class="${S.retos[x.id] ? 'hecho' : ''} ${x.extra ? 'extra' : ''}">${x.extra ? '' : (k + 1) + '. '}${esc(x.t)}</button>`).join('')}</div>
     <div class="reto" data-ctx="reto">
       <div class="izq">
         <h3>${esc(r.t)}</h3>
-        <span class="tag">Nivel ${r.dif} de 3</span>${r.nuevo ? '<span class="tag nuevo">Nuevo</span>' : ''}${r.origen ? `<span class="tag">Basado en: ${esc(r.origen)}</span>` : ''}${etiquetaModo(r)}
+        ${r.prof ? `<span class="tag prof">${r.logica ? 'Lógica de un ejercicio del profesor' : 'Ejercicio del profesor'}</span>` : '<span class="tag">Extra para practicar</span>'}<span class="tag">Nivel ${r.dif} de 3</span>${r.origen ? `<span class="tag">${r.prof ? 'De' : 'Basado en'}: ${esc(r.origen)}</span>` : ''}${etiquetaModo(r)}
         <p style="margin-top:14px">${r.enun}</p>
         <div id="pista"></div>
         <div class="lbl">${r.tests ? 'Casos de prueba' : 'Comprobaciones'}</div>
@@ -481,16 +495,17 @@ function retos(m, el) {
 }
 
 /* ── Simulacro de examen ── */
-const GRUPOS = [['Sintaxis y arrays', ['m1', 'm2', 'm3']], ['Cadenas', ['m4']], ['Funciones', ['m5']], ['Formularios, sesiones y ficheros', ['m6', 'm7', 'm8']], ['POO', ['m9']]];
+const GRUPOS = [['Sintaxis y arrays', ['ud02']], ['Cadenas', ['ud03']], ['Funciones', ['ud05']], ['Formularios, sesiones y ficheros', ['ud04', 'ud06', 'ud07']], ['POO', ['ud08']]];
 const todosRetos = () => M.flatMap(m => m.retos.map(r => ({ r, m })));
 const retoPorId = id => todosRetos().find(x => x.r.id === id);
 let reloj = null, corrigiendo = false;
 
 const PRACTICA = [['Texto y ficheros', 2, 'texto'], ['Juego con estado', 3, 'juego'], ['Dibujo validado', 2.5, 'dibujo'], ['Juego con estado', 2.5, 'juego']];
 function examenPractica(min) {
-  const m11 = M.find(m => m.id === 'm11').retos, ids = [];
+  const todos = M.find(m => m.id === 'pp').retos, ids = [];
   for (const [, , g] of PRACTICA) {
-    const pool = m11.filter(r => r.grupo === g && !ids.includes(r.id));
+    const delProf = todos.filter(r => r.grupo === g && r.prof && !ids.includes(r.id));
+    const pool = delProf.some(r => !S.retos[r.id]) ? delProf : todos.filter(r => r.grupo === g && !ids.includes(r.id));
     const nuevos = pool.filter(r => !S.retos[r.id]);
     const elegir = nuevos.length ? nuevos : pool;
     ids.push(elegir[Math.floor(Math.random() * elegir.length)].id);
@@ -544,11 +559,11 @@ function pintarExamen() {
 
   if (!E) {
     el.innerHTML = `<div id="exwrap"><h2>Simulacros</h2>
-      <p style="max-width:70ch;margin-top:12px">Cinco retos al azar, uno de cada bloque: sintaxis y arrays, cadenas, funciones, formularios, sesiones y ficheros, y POO. Se eligen primero los que aún no has superado. Durante el examen no hay pistas, ni soluciones, ni casos de prueba visibles: solo puedes ejecutar tu código y ver lo que imprime, como en la prueba práctica. Cada reto vale 2 puntos, repartidos según los casos que pase. Cuando se acaba el tiempo, se entrega solo.</p>
+      <p style="max-width:70ch;margin-top:12px">Cinco retos al azar, uno de cada bloque: sintaxis y arrays, cadenas, funciones, formularios, sesiones y ficheros, y POO. Se eligen primero los que aún no has superado, incluidos los extra. Durante el examen no hay pistas, ni soluciones, ni casos de prueba visibles: solo puedes ejecutar tu código y ver lo que imprime, como en la prueba práctica. Cada reto vale 2 puntos, repartidos según los casos que pase. Cuando se acaba el tiempo, se entrega solo.</p>
       <p style="max-width:70ch;color:var(--soft)">Consejo: si añades <code>echo</code> de prueba para ver tus funciones, que no provoquen errores, porque un error fatal también detiene la corrección.</p>
       <div class="duraciones">${[30, 45, 60, 90].map(n => `<button class="btn ${n === 60 ? 'pri' : ''}" data-ex="${n}">${n} minutos</button>`).join('')}</div>
       <h3 style="margin-top:30px">Prueba práctica</h3>
-      <p style="max-width:70ch;margin-top:8px">Cuatro ejercicios con el reparto de tus exámenes: texto y ficheros (2 puntos), juego con estado (3), dibujo validado (2,5) y otro juego (2,5), sacados de la estación 11.</p>
+      <p style="max-width:70ch;margin-top:8px">Cuatro ejercicios con el reparto de los exámenes de tu profesor: texto y ficheros (2 puntos), juego con estado (3), dibujo validado (2,5) y otro juego (2,5). Salen primero los de sus exámenes que aún no has superado.</p>
       <div class="duraciones">${[90, 120].map(n => `<button class="btn ${n === 120 ? 'pri' : ''}" data-pp="${n}">${n} minutos</button>`).join('')}</div>
       ${hist}</div>`;
     $('#exwrap').onclick = e => { const b = e.target.closest('[data-ex],[data-pp]'); if (!b) return; if (b.dataset.pp) examenPractica(+b.dataset.pp); else nuevoExamen(+b.dataset.ex); pintarExamen(); };
@@ -561,7 +576,7 @@ function pintarExamen() {
       <p style="color:var(--soft)">Tiempo usado: ${mmss(E.fin - E.inicio)} de ${E.min}:00. ${E.nota >= 5 ? 'Aprobado.' : 'Suspenso: repasa los bloques con menos puntos.'}</p>
       ${E.ids.map((id, k) => { const { r, m } = retoPorId(id); const x = E.res[id];
         return `<div class="resreto"><span class="pts">${fmtNota(x.puntos)} / ${fmtNota((E.pesos || [])[k] ?? 2)}</span><span class="tag">${(E.etiquetas || GRUPOS.map(g => g[0]))[k]}</span><h3 style="margin-top:8px">${esc(r.t)}</h3>
-          <ul class="tests" style="margin-top:12px">${(r.tests ? r.tests.map(t => t.c) : r.checks.map(c => c.msg)).map((t, j) => `<li class="${x.det[j].ok ? 'ok' : 'ko'}"><span class="ic">${x.det[j].ok ? '✓' : '✗'}</span><span>${r.tests ? '<code>' + esc(t) + '</code>' : esc(t)}</span>${!x.det[j].ok && r.tests ? `<div class="det">${esc('Esperado: ' + r.tests[j].e + '\nObtenido: ' + (x.det[j].got || '(nada)'))}</div>` : ''}</li>`).join('')}</ul>
+          <ul class="tests" style="margin-top:12px">${itemsDe(r).map((t, j) => `<li class="${x.det[j] && x.det[j].ok ? 'ok' : 'ko'}"><span class="ic">${x.det[j] && x.det[j].ok ? '✓' : '✗'}</span><span>${t.code ? '<code>' + esc(t.t) + '</code>' : esc(t.t)}</span>${x.det[j] && !x.det[j].ok && r.tests && j < r.tests.length ? `<div class="det">${esc('Esperado: ' + r.tests[j].e + '\nObtenido: ' + (x.det[j].got || '(nada)'))}</div>` : ''}</li>`).join('')}</ul>
           <details><summary>Tu código</summary>${bloque(E.code[id] ?? r.starter)}</details>
           <details><summary>Solución propuesta</summary>${bloque(r.sol)}</details>
           <p style="margin-top:12px"><a href="#${m.id}" data-practicar="${m.id}:${id}">Practicar este reto en su estación</a></p></div>`; }).join('')}
@@ -613,10 +628,10 @@ function pintarExamen() {
 
 function proyectos(m, el) {
   el.innerHTML = m.proyectos.map(p => p.nota ? `<div class="proy nota"><h3>${esc(p.t)}</h3><p>${p.enun}</p></div>` : `<div class="proy">
-      <h3>${esc(p.t)}</h3>${p.propuesto ? '<span class="tag nuevo">Propuesto: sin solución, hazlo tú</span>' : ''}<span class="tag">${esc(p.origen)}</span>
+      <h3>${esc(p.t)}</h3>${p.origen === 'Ejercicio del profesor' ? '<span class="tag prof">Ejercicio del profesor</span>' : `<span class="tag">${esc(p.origen)}</span>`}${p.propuesto ? '<span class="tag nuevo">Propuesto: sin solución, hazlo tú</span>' : ''}${p.extra ? '<span class="tag">Extra</span>' : ''}
       <p style="margin-top:12px">${p.enun}</p>
       ${p.pasos.length ? `<ul class="pasos">${p.pasos.map((s, k) => `<li><label><input type="checkbox" data-p="${p.id}:${k}" ${S.pasos[p.id + ':' + k] ? 'checked' : ''}><span>${s}</span></label></li>`).join('')}</ul>` : ''}
-      ${(p.archivos || []).map(a => `<details><summary>${esc(a.n)}</summary>${bloque(a.code)}</details>`).join('')}
+      ${p.solNota && (p.archivos || []).length ? `<p class="lbl">${p.solNota}</p>` : ''}${(p.archivos || []).map(a => `<details><summary>${esc(a.n)}</summary>${bloque(a.code)}</details>`).join('')}
     </div>`).join('');
   el.onchange = e => { if (e.target.dataset.p) { S.pasos[e.target.dataset.p] = e.target.checked; guardar(); } };
   el.onclick = null;

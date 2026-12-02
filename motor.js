@@ -125,15 +125,27 @@ window.Motor = (() => {
 
   /* Corrige un reto sea del tipo que sea: casos PHP, revisión de patrones o HTML generado */
   async function evaluar(r, code) {
-    if (r.modo === 'patron') return { ...patrones(code, r.checks), tipo: 'patron' };
+    const extras = (r.requerido || []).map(k => ({ ok: new RegExp(k.re, 'i').test(code) }))
+      .concat((r.prohibido || []).map(k => ({ ok: !new RegExp(k.re, 'i').test(code) })));
+    if (r.modo === 'patron') { const p = patrones(code, r.checks); return { ...p, tipo: 'patron' }; }
     if (r.modo === 'html') {
-      const x = await ejecutar(code);
-      const out = limpiar(x.out);
-      const doc = new DOMParser().parseFromString(out, 'text/html');
-      const res = r.checks.map(k => { try { return { ok: !!k.fn(doc, out) }; } catch (e) { return { ok: false }; } });
-      return { res, todo: res.every(y => y.ok), salida: out, tipo: 'html' };
+      const escs = r.escenarios || [{ pre: '', checks: r.checks }];
+      let res = [], salida = null;
+      for (const e of escs) {
+        const full = e.pre ? '<?php ' + e.pre + ' ?>' + code : code;
+        const x = await ejecutar(full);
+        const out = limpiar(x.out);
+        const doc = new DOMParser().parseFromString(out, 'text/html');
+        res = res.concat(e.checks.map(k => { try { return { ok: !!k.fn(doc, out, code) }; } catch (err) { return { ok: false }; } }));
+        if (salida === null) salida = out;
+      }
+      res = res.concat(extras);
+      return { res, todo: res.every(y => y.ok), salida: salida || '', tipo: 'html' };
     }
-    return { ...(await comprobar(code, r.tests)), tipo: 'php' };
+    const c = await comprobar(code, r.tests);
+    c.res = c.res.concat(extras);
+    c.todo = c.res.every(y => y.ok);
+    return { ...c, tipo: 'php' };
   }
 
   return {
