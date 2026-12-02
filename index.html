@@ -10,10 +10,10 @@
 /* VOICE everyday learning: clear, confident, a bit of transit-map energy
    IDEA a metro map: each module is a station on three lines (básico, web, objetos y datos)
    PICTURE the full route drawn large, stations filling with your progress, amber "estás aquí"
-   COLOUR white ground, ink, line colours blue #0a5cff red #e6261f green #00a05a, amber accent #ffb400
+   COLOUR soft sepia ground in light (no pure white), dark ink night in dark, ink, line colours blue #0a5cff red #e6261f green #00a05a, amber accent #ffb400
    TYPE Figtree 800 for titles and station names, Figtree text, JetBrains Mono for code
    LAYOUT title strip, map band full width, then the station's work area; phone: vertical line */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121418,#e9ebf0);--soft:light-dark(#5b6270,#9aa2b1);--line:light-dark(#e3e6ec,#262b35);--panel:light-dark(#f4f6f9,#161a22);--code:light-dark(#0f1420,#0a0d13);--codeink:#e6e9f0;--azul:#0a5cff;--roja:#e6261f;--verde:#00a05a;--ambar:#ffb400;--ok:light-dark(#00804a,#3ccf8e);--ko:light-dark(#c4161c,#ff6b6b)}
+:root{color-scheme:light dark;--bg:light-dark(#f5edda,#0e1116);--ink:light-dark(#2b2419,#e9ebf0);--soft:light-dark(#625540,#9aa2b1);--line:light-dark(#d9cbaa,#262b35);--panel:light-dark(#ece0c4,#161a22);--code:light-dark(#2a2216,#0a0d13);--codeink:light-dark(#f1e6cc,#e6e9f0);--azul:light-dark(#0049c7,#0a5cff);--roja:light-dark(#c81e17,#e6261f);--verde:light-dark(#00733f,#00a05a);--ambar:#ffb400;--ok:light-dark(#1f6b2a,#3ccf8e);--ko:light-dark(#a51b14,#ff6b6b);--vista:light-dark(#fbf6ea,#ffffff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -37,6 +37,7 @@ button{font:inherit;cursor:pointer}
 .stat span{color:var(--soft);font-size:14px}
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.tema{cursor:pointer;color:var(--ink);font-weight:600}.tema:hover{border-color:var(--soft)}
 .chip.listo i{background:var(--ok)}.chip.carga i{background:var(--ambar)}.chip.error i{background:var(--ko)}
 .mapa{background:var(--panel);border-bottom:1px solid var(--line);padding-block:18px 10px}
 .fig{position:relative;height:300px}
@@ -133,7 +134,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .ver button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--soft);font-size:14px}
 .ver button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
 .out [hidden]{display:none!important}
-.out iframe{display:block;width:100%;height:360px;border:1px solid var(--line);border-radius:12px;background:#fff;resize:vertical}
+.out iframe{display:block;width:100%;height:360px;border:1px solid var(--line);border-radius:12px;background:var(--vista);resize:vertical}
 .exbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
 .exbar .retos{flex:1;margin:0;padding:0}
 #crono{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2ch}
@@ -163,7 +164,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   </div>
   <div>
     <div class="stats" id="stats"></div>
-    <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><a class="btn pri" href="#examen">Simulacro de examen</a><span class="chip" id="motor"><i></i><span>PHP 8.4 se carga al primer uso (13 MB)</span></span></div>
+    <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><a class="btn pri" href="#examen">Simulacro de examen</a><button class="chip tema" id="tema" type="button" aria-label="Cambiar tema"></button><span class="chip" id="motor"><i></i><span>PHP 8.4 se carga al primer uso (13 MB)</span></span></div>
   </div>
 </header>
 
@@ -210,6 +211,16 @@ const M = CURSO.modulos;
 const COL = { azul: 'var(--azul)', roja: 'var(--roja)', verde: 'var(--verde)', ambar: '#a86e00' };
 const KEY = 'rutaphp:v1';
 let S = { quiz: {}, retos: {}, code: {}, pasos: {}, tab: {}, reto: {}, mod: 'm1', intentos: {}, examen: null, historial: [], vista: 'mod' };
+const TEMAS = ['auto', 'light', 'dark'], NOMBRE_TEMA = { auto: 'Tema: sistema', light: 'Tema: sepia', dark: 'Tema: oscuro' };
+function fondoVista() { return getComputedStyle(document.body).getPropertyValue('--vista').trim() || '#fff'; }
+function ponerTema(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const b = document.getElementById('tema'); if (b) b.textContent = NOMBRE_TEMA[t];
+  document.querySelectorAll('.out iframe').forEach(f => { try { f.contentDocument.body.style.background = fondoVista(); } catch (e) {} });
+}
+let temaActual = 'auto'; try { temaActual = localStorage.getItem('rutaphp:tema') || 'auto'; } catch (e) {}
+ponerTema(temaActual);
+document.getElementById('tema').onclick = () => { temaActual = TEMAS[(TEMAS.indexOf(temaActual) + 1) % 3]; try { localStorage.setItem('rutaphp:tema', temaActual); } catch (e) {} ponerTema(temaActual); };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -316,7 +327,7 @@ function modoSalida(box, vista) {
 function pintarSalida(id, txt, vista) {
   const box = document.getElementById(id); if (!box) return;
   box.querySelector('.salida').textContent = txt;
-  box.querySelector('iframe').srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}</style>' + txt;
+  box.querySelector('iframe').srcdoc = '<!DOCTYPE html><meta charset="utf-8"><style>body{font:15px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:'+fondoVista()+'}</style>' + txt;
   if (vista === undefined) vista = /<(table|div|ul|ol|p|h[1-6]|span|img|form|br|b|strong|li|tr|td|style)\b/i.test(txt);
   modoSalida(box, vista);
 }
